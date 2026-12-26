@@ -5,7 +5,7 @@
 #include "Data/RPGGameData.h"
 #include "InventoryPanelBase.generated.h"
 
-class UButton;
+class UCommonButtonBase;
 class UHorizontalBox;
 class UUniformGridPanel;
 class URPGInventoryComponent;
@@ -20,21 +20,21 @@ class MYRPG_API UInventoryPanelBase : public UPanelFrameBase
 	GENERATED_BODY()
 
 public:
-	void Init(URPGInventoryComponent* InInventory);
+	void Init(URPGInventoryComponent* InInventory);//初始化
 
 	UFUNCTION(BlueprintCallable, Category = "RPG|UI")
-	void SetFilter(ERPGItemCategory InFilter);
+	void SetFilter(ERPGItemCategory InFilter);//
 
 	UFUNCTION(BlueprintPure, Category = "RPG|UI")
-	URPGItem* GetSelectedItem() const { return SelectedKey.Item; }
+	URPGItem* GetSelectedItem() const { return SelectedKey.Item;}//获取选中物品
 
 	UFUNCTION(BlueprintPure, Category = "RPG|UI")
-	FRPGItemKey GetSelectedKey() const { return SelectedKey; }
+	FRPGItemKey GetSelectedKey() const { return SelectedKey;}//获取选中物品键
 
 protected:
-	virtual void NativeOnInitialized() override;
-	virtual void RefreshForPanel() override;
-
+	virtual void NativeOnInitialized() override;//
+	virtual void RefreshForPanel() override;//
+	// UI编辑器的几个绑定按键
 	UPROPERTY(EditDefaultsOnly, Category = "RPG|UI")
 	TSubclassOf<UItemTileBase> TileClass;
 
@@ -51,11 +51,11 @@ protected:
 	TObjectPtr<UItemDetailBase> DetailPanel;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> DiscardButton;
+	TObjectPtr<UCommonButtonBase> DiscardButton;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> UseButton;
-
+	TObjectPtr<UCommonButtonBase> UseButton;
+//行数，以及格子数（写editdefaultsonly是为了让编辑器后期可以调整，以及不同UI调值）
 	UPROPERTY(EditDefaultsOnly, Category = "RPG|UI", meta = (ClampMin = "1"))
 	int32 GridColumns = 6;
 
@@ -63,13 +63,14 @@ protected:
 	int32 MinSlots = 24;
 
 private:
-	void BuildRail();
-	void MarkRailSelection();
-	void RebuildGrid();
-	void RebuildEquipmentRow();
-	void PruneSelection();
-	void RefreshDetail();
-
+	//供RefreshForPanel和init调用的，蓝图不需要知道。纯内部实现
+	void BuildRail();//
+	void MarkRailSelection();//
+	void RebuildGrid();//重建网格
+	void RebuildEquipmentRow();//
+	void PruneSelection();//
+	void RefreshDetail();//刷新详情
+    //库存变化与子控件交互的回调，由动态委托按名绑定
 	UFUNCTION()
 	void HandleInventoryChanged();
 
@@ -90,9 +91,9 @@ private:
 
 	UFUNCTION()
 	void HandleUseClicked();
-
+     //分类
 	ERPGItemCategory Filter = ERPGItemCategory::All;
-
+    //分类下的选中的物品键
 	UPROPERTY()
 	FRPGItemKey SelectedKey;
 };

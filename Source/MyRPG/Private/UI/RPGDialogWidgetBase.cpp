@@ -4,7 +4,7 @@
 #include "RPGSystemLibrary.h"
 #include "RPGPlayerControllerBase.h"
 #include "Blueprint/UserWidget.h"
-#include "Components/Button.h"
+#include "CommonButtonBase.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -17,7 +17,7 @@ void URPGDialogChoiceRowBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (ChoiceButton)
 	{
-		ChoiceButton->OnClicked.AddUniqueDynamic(this, &URPGDialogChoiceRowBase::HandleClicked);
+		ChoiceButton->OnClicked().AddUObject(this, &URPGDialogChoiceRowBase::HandleClicked);
 	}
 }
 
@@ -39,9 +39,8 @@ void URPGDialogWidgetBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (AdvanceButton)
 	{
-		AdvanceButton->OnClicked.AddUniqueDynamic(this, &URPGDialogWidgetBase::HandleAdvanceClicked);
+		AdvanceButton->OnClicked().AddUObject(this, &URPGDialogWidgetBase::HandleAdvanceClicked);
 	}
-	SetVisibility(ESlateVisibility::Collapsed); 
 }
 
 void URPGDialogWidgetBase::Init()
@@ -110,12 +109,20 @@ void URPGDialogWidgetBase::HandleChoiceChosen(int32 ChoiceIndex)
 	}
 }
 
+bool URPGDialogWidgetBase::NativeOnHandleBackAction()
+{
+	if (Dialog)
+	{
+		Dialog->FinishTyping();
+	}
+	return true;
+}
+
 void URPGDialogWidgetBase::HandleDialogStarted()
 {
-	SetVisibility(ESlateVisibility::Visible);
 	if (ARPGPlayerControllerBase* PC = Cast<ARPGPlayerControllerBase>(GetOwningPlayer()))
 	{
-		PC->NotifyUIStateChanged();
+		PC->OpenDialogPanel();
 	}
 }
 
@@ -152,10 +159,9 @@ void URPGDialogWidgetBase::HandleTypingFinished()
 
 void URPGDialogWidgetBase::HandleDialogEnded(FName NpcId)
 {
-	SetVisibility(ESlateVisibility::Collapsed);
 	if (ARPGPlayerControllerBase* PC = Cast<ARPGPlayerControllerBase>(GetOwningPlayer()))
 	{
-		PC->NotifyUIStateChanged();
+		PC->CloseDialogPanel();
 	}
 }
 

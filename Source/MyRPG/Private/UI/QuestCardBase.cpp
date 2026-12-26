@@ -1,7 +1,7 @@
 #include "UI/QuestCardBase.h"
 #include "UI/StatRowBase.h"
 #include "Data/RPGDataAssets.h"
-#include "Components/Button.h"
+#include "CommonButtonBase.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 
@@ -10,11 +10,11 @@ void UQuestCardBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (AcceptButton)
 	{
-		AcceptButton->OnClicked.AddUniqueDynamic(this, &UQuestCardBase::HandleAcceptClicked);
+		AcceptButton->OnClicked().AddUObject(this, &UQuestCardBase::HandleAcceptClicked);
 	}
 	if (ClaimButton)
 	{
-		ClaimButton->OnClicked.AddUniqueDynamic(this, &UQuestCardBase::HandleClaimClicked);
+		ClaimButton->OnClicked().AddUObject(this, &UQuestCardBase::HandleClaimClicked);
 	}
 }
 

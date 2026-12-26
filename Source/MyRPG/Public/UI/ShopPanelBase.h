@@ -5,7 +5,7 @@
 #include "Data/RPGGameData.h"
 #include "ShopPanelBase.generated.h"
 
-class UButton;
+class UCommonButtonBase;
 class UTextBlock;
 class UUniformGridPanel;
 class URPGInventoryComponent;
@@ -52,7 +52,7 @@ protected:
 	TObjectPtr<UItemDetailBase> DetailPanel;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> ActionButton;
+	TObjectPtr<UCommonButtonBase> ActionButton;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ActionButtonText;

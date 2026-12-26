@@ -1,11 +1,11 @@
 #pragma once
 
 #include "MyRPG.h"
-#include "Blueprint/UserWidget.h"
+#include "CommonActivatableWidget.h"
 #include "PanelFrameBase.generated.h"
 
 class UBorder;
-class UButton;
+class UCommonButtonBase;
 class UTextBlock;
 class UVerticalBox;
 class URPGInventoryComponent;
@@ -58,11 +58,15 @@ struct FPanelRefreshGate
 };
 
 UCLASS(Abstract)
-class MYRPG_API UPanelFrameBase : public UUserWidget
+class MYRPG_API UPanelFrameBase : public UCommonActivatableWidget
 {
 	GENERATED_BODY()
 
 public:
+	UPanelFrameBase();
+
+	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
+
 	void InitFrame(URPGInventoryComponent* InInventory);
 
 	UFUNCTION(BlueprintCallable, Category = "RPG|UI")
@@ -71,18 +75,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "RPG|UI")
 	void ShowToast(FText Message);
 
-	void NotifyShown();
-
 	UFUNCTION(BlueprintCallable, Category = "RPG|UI")
 	virtual void ClosePanel();
 
 protected:
+	void NotifyShown();
 	void RequestRefresh();
 	virtual void RefreshForPanel() {}
-	bool IsPanelVisible() const;
 	void RefreshGold();
 
 	virtual void NativeOnInitialized() override;
+	virtual void NativeOnActivated() override;
 	virtual void NativeDestruct() override;
 
 	UPROPERTY(meta = (BindWidgetOptional))
@@ -95,7 +98,7 @@ protected:
 	TObjectPtr<UTextBlock> GoldText;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> CloseButton;
+	TObjectPtr<UCommonButtonBase> CloseButton;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> RailBox;

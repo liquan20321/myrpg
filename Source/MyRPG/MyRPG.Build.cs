@@ -9,7 +9,7 @@ public class MyRPG : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PrivatePCHHeaderFile = "Public/MyRPG.h";
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "UMG", "DeveloperSettings", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "Niagara" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "UMG", "DeveloperSettings", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "Niagara", "CommonUI", "CommonInput" });
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{

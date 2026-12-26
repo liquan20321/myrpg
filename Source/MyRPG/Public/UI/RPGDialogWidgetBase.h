@@ -7,7 +7,7 @@
 #include "UI/PanelFrameBase.h"
 #include "RPGDialogWidgetBase.generated.h"
 
-class UButton;
+class UCommonButtonBase;
 class UImage;
 class USoundBase;
 class UTextBlock;
@@ -30,7 +30,7 @@ protected:
 	virtual void NativeOnInitialized() override;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> ChoiceButton;
+	TObjectPtr<UCommonButtonBase> ChoiceButton;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ChoiceText;
@@ -52,6 +52,7 @@ public:
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual bool NativeOnHandleBackAction() override;
 
 	UPROPERTY(EditDefaultsOnly, Category = "RPG|UI")
 	TSubclassOf<URPGDialogChoiceRowBase> ChoiceRowClass;
@@ -84,7 +85,7 @@ protected:
 	TObjectPtr<UImage> ContinueArrow;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> AdvanceButton;
+	TObjectPtr<UCommonButtonBase> AdvanceButton;
 
 private:
 	void RenderNodeStart(const FRPGDialogNode& Node);

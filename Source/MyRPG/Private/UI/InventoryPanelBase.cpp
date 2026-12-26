@@ -5,7 +5,7 @@
 #include "Inventory/RPGInventoryComponent.h"
 #include "Items/RPGItem.h"
 #include "RPGSystemLibrary.h"
-#include "Components/Button.h"
+#include "CommonButtonBase.h"
 #include "Components/HorizontalBox.h"
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
@@ -49,11 +49,11 @@ void UInventoryPanelBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (DiscardButton)
 	{
-		DiscardButton->OnClicked.AddUniqueDynamic(this, &UInventoryPanelBase::HandleDiscardClicked);
+		DiscardButton->OnClicked().AddUObject(this, &UInventoryPanelBase::HandleDiscardClicked);
 	}
 	if (UseButton)
 	{
-		UseButton->OnClicked.AddUniqueDynamic(this, &UInventoryPanelBase::HandleUseClicked);
+		UseButton->OnClicked().AddUObject(this, &UInventoryPanelBase::HandleUseClicked);
 	}
 }
 

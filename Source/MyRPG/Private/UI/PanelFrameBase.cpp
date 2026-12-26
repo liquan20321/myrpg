@@ -1,10 +1,23 @@
 #include "UI/PanelFrameBase.h"
-#include "RPGPlayerControllerBase.h"
 #include "Inventory/RPGInventoryComponent.h"
-#include "Components/Button.h"
+#include "CommonButtonBase.h"
 #include "Components/TextBlock.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Input/UIActionBindingHandle.h"
+#include "CommonInputTypeEnum.h"
+
+UPanelFrameBase::UPanelFrameBase()
+{
+	bIsBackHandler = true;
+	bSetVisibilityOnActivated = true;
+	ActivatedVisibility = ESlateVisibility::SelfHitTestInvisible;
+}
+
+TOptional<FUIInputConfig> UPanelFrameBase::GetDesiredInputConfig() const
+{
+	return FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture);
+}
 
 void UPanelFrameBase::InitFrame(URPGInventoryComponent* InInventory)
 {
@@ -24,8 +37,14 @@ void UPanelFrameBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (CloseButton)
 	{
-		CloseButton->OnClicked.AddUniqueDynamic(this, &UPanelFrameBase::HandleCloseClicked);
+		CloseButton->OnClicked().AddUObject(this, &UPanelFrameBase::HandleCloseClicked);
 	}
+}
+
+void UPanelFrameBase::NativeOnActivated()
+{
+	Super::NativeOnActivated();
+	NotifyShown();
 }
 
 void UPanelFrameBase::ShowToast(FText Message)
@@ -52,11 +71,6 @@ void UPanelFrameBase::HideToast()
 	}
 }
 
-bool UPanelFrameBase::IsPanelVisible() const
-{
-	return GetVisibility() == ESlateVisibility::Visible;
-}
-
 void UPanelFrameBase::RefreshGold()
 {
 	if (GoldText && Inventory)
@@ -67,7 +81,7 @@ void UPanelFrameBase::RefreshGold()
 
 void UPanelFrameBase::RequestRefresh()
 {
-	if (RefreshGate.Request(IsPanelVisible()) != EPanelRefreshDecision::Schedule)
+	if (RefreshGate.Request(IsActivated()) != EPanelRefreshDecision::Schedule)
 	{
 		return;
 	}
@@ -92,7 +106,7 @@ void UPanelFrameBase::RequestRefresh()
 void UPanelFrameBase::HandleScheduledRefresh()
 {
 	RefreshTimer.Invalidate();
-	if (RefreshGate.OnTimer(IsPanelVisible()) == EPanelRefreshDecision::RefreshNow)
+	if (RefreshGate.OnTimer(IsActivated()) == EPanelRefreshDecision::RefreshNow)
 	{
 		RefreshForPanel();
 	}
@@ -111,11 +125,7 @@ void UPanelFrameBase::NotifyShown()
 
 void UPanelFrameBase::ClosePanel()
 {
-	SetVisibility(ESlateVisibility::Collapsed);
-	if (ARPGPlayerControllerBase* PC = Cast<ARPGPlayerControllerBase>(GetOwningPlayer()))
-	{
-		PC->NotifyUIStateChanged();
-	}
+	DeactivateWidget();
 }
 
 void UPanelFrameBase::HandleCloseClicked()

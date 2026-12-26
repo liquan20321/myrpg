@@ -12,6 +12,9 @@
 #include "UI/QuestPanelBase.h"
 #include "UI/PanelFrameBase.h"
 #include "UI/RPGDialogWidgetBase.h"
+#include "UI/RPGRootLayoutBase.h"
+#include "CommonActivatableWidget.h"
+#include "Widgets/CommonActivatableWidgetContainer.h"
 #include "Dialogs/RPGDialogSubsystem.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/SlateWrapperTypes.h"
@@ -19,6 +22,22 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "InputCoreTypes.h"
+
+namespace
+{
+	bool HasOpenPanel(const UCommonActivatableWidgetStack* Stack)
+	{
+		if (!Stack)
+		{
+			return false;
+		}
+
+		const UCommonActivatableWidget* ActiveWidget = Stack->GetActiveWidget();
+		return ActiveWidget
+			&& ActiveWidget != Stack->GetRootContent()
+			&& ActiveWidget->IsActivated();
+	}
+}
 
 ARPGPlayerControllerBase::ARPGPlayerControllerBase()
 {
@@ -41,24 +60,29 @@ void ARPGPlayerControllerBase::InitRPGWidgets()
 		return;
 	}
 	
+	if (RootLayoutClass && !RootLayout)
+	{
+		RootLayout = CreateWidget<URPGRootLayoutBase>(this, RootLayoutClass);
+		if (RootLayout)
+		{
+			RootLayout->AddToViewport(RootLayoutZOrder);
+		}
+	}
+	if (!RootLayoutClass)
+	{
+		UE_LOG(LogMyRPG, Warning, TEXT("[RPG] InitRPGWidgets：未配置 RootLayoutClass，面板将无法打开。"));
+	}
 	if (InventoryWidgetClass && !RPGInventoryWidget)//检查UI是否有配置以及UI是否已被实例化。
 	{
 		RPGInventoryWidget = CreateWidget<UInventoryPanelBase>(this, InventoryWidgetClass);
 		if (RPGInventoryWidget)
 		{
 			RPGInventoryWidget->Init(GetInventoryComponent());
-			RPGInventoryWidget->AddToViewport(InventoryZOrder);
-			RPGInventoryWidget->SetVisibility(ESlateVisibility::Collapsed);//初始化，添加到视口，设置可见性一条龙。
 		}
 	}
 	if (ShopWidgetClass && !RPGShopWidget)
 	{
 		RPGShopWidget = CreateWidget<UShopPanelBase>(this, ShopWidgetClass);
-		if (RPGShopWidget)
-		{
-			RPGShopWidget->AddToViewport(ShopZOrder);
-			RPGShopWidget->SetVisibility(ESlateVisibility::Collapsed);
-		}
 	}
 	if (QuestWidgetClass && !RPGQuestWidget)
 	{
@@ -66,8 +90,6 @@ void ARPGPlayerControllerBase::InitRPGWidgets()
 		if (RPGQuestWidget)
 		{
 			RPGQuestWidget->Init(GetQuestComponent(), GetInventoryComponent());
-			RPGQuestWidget->AddToViewport(QuestZOrder);
-			RPGQuestWidget->SetVisibility(ESlateVisibility::Collapsed);
 		}
 	}
 	if (DialogWidgetClass && !RPGDialogWidget)
@@ -76,8 +98,6 @@ void ARPGPlayerControllerBase::InitRPGWidgets()
 		if (RPGDialogWidget)
 		{
 			RPGDialogWidget->Init();
-			RPGDialogWidget->AddToViewport(DialogZOrder);
-			RPGDialogWidget->SetVisibility(ESlateVisibility::Collapsed);
 		}
 	}
 	if (URPGDialogSubsystem* Dialog = URPGSystemLibrary::GetDialogSubsystem(this))
@@ -139,31 +159,31 @@ AActor* ARPGPlayerControllerBase::FindBestInteractable() const
 	return Best;
 }
 
-void ARPGPlayerControllerBase::OpenPanel(UUserWidget* Widget)
+void ARPGPlayerControllerBase::OpenPanel(UCommonActivatableWidget* Widget)
 {
 	if (!Widget)
 	{
 		return;
 	}
 
-	if (Widget->GetVisibility() != ESlateVisibility::Visible)
+	if (!Widget->IsActivated())
 	{
-		Widget->SetVisibility(ESlateVisibility::Visible);
-		NotifyUIStateChanged();
-	}
-	
-	if (UPanelFrameBase* Panel = Cast<UPanelFrameBase>(Widget))
-	{
-		Panel->NotifyShown();//刷新数据
+		if (RootLayout)
+		{
+			UCommonActivatableWidgetStack* Stack = Widget == RPGDialogWidget ? RootLayout->GetModalStack() : RootLayout->GetMenuStack();
+			if (Stack)
+			{
+				Stack->AddWidgetInstance(*Widget);
+			}
+		}
 	}
 }
 
-void ARPGPlayerControllerBase::ClosePanel(UUserWidget* Widget)
+void ARPGPlayerControllerBase::ClosePanel(UCommonActivatableWidget* Widget)
 {
-	if (Widget && Widget->GetVisibility() == ESlateVisibility::Visible)
+	if (Widget && Widget->IsActivated())
 	{
-		Widget->SetVisibility(ESlateVisibility::Collapsed);
-		NotifyUIStateChanged();
+		Widget->DeactivateWidget();
 	}
 }
 
@@ -174,7 +194,7 @@ void ARPGPlayerControllerBase::ToggleInventoryUI()
 		UE_LOG(LogMyRPG, Log, TEXT("[RPG] ToggleInventoryUI：未配置 InventoryWidgetClass 或面板创建失败。"));
 		return;
 	}
-	if (RPGInventoryWidget->GetVisibility() == ESlateVisibility::Visible)
+	if (RPGInventoryWidget->IsActivated())
 	{
 		ClosePanel(RPGInventoryWidget);
 		return;
@@ -193,7 +213,7 @@ void ARPGPlayerControllerBase::ToggleQuestUI()
 		UE_LOG(LogMyRPG, Log, TEXT("[RPG] ToggleQuestUI：未配置 QuestWidgetClass 或面板创建失败。"));
 		return;
 	}
-	if (RPGQuestWidget->GetVisibility() == ESlateVisibility::Visible)
+	if (RPGQuestWidget->IsActivated())
 	{
 		ClosePanel(RPGQuestWidget);
 		return;
@@ -240,58 +260,39 @@ void ARPGPlayerControllerBase::HandleDialogChoiceSelected(ERPGDialogChoiceAction
 	}
 }
 
-int32 ARPGPlayerControllerBase::CountVisibleUIPanels() const
-{
-	int32 Count = 0;
-	const UUserWidget* Panels[] = { RPGInventoryWidget, RPGShopWidget, RPGQuestWidget, RPGDialogWidget };//现在面板比较少，所以直接硬编码了，后续扩展性此处确实留有问题。
-	for (const UUserWidget* Panel : Panels)
-	{
-		if (Panel && Panel->GetVisibility() == ESlateVisibility::Visible)
-		{
-			++Count;
-		}
-	}
-	return Count;
-}
-
 bool ARPGPlayerControllerBase::IsAnyUIOpen() const
 {
-	return CountVisibleUIPanels() > 0;
+	if (!RootLayout)
+	{
+		return false;
+	}
+
+	return HasOpenPanel(RootLayout->GetMenuStack())
+		|| HasOpenPanel(RootLayout->GetModalStack());
 }
 
-void ARPGPlayerControllerBase::NotifyUIStateChanged()//此处有设计缺陷，只用UIonly则需要设计一个退出按钮，而不能用Toggle同一个键的形式。目前想到的可能解法是使用在lyra中学到的commonUI,但是我还不会。或者设计两个imc，打开时移除游戏里管输入的imc。
+void ARPGPlayerControllerBase::OpenDialogPanel()
 {
-	const bool bAnyOpen = CountVisibleUIPanels() > 0;
-	bShowMouseCursor = bAnyOpen;//设置鼠标显示与UI是否开关绑定。达成开着UI就显示光标的效果.
-	if (bAnyOpen)
-	{
-		FInputModeUIOnly Mode;
-		SetInputMode(Mode);
-		if (APawn* MyPawn = GetPawn())
-		{
-			MyPawn->DisableInput(this);//禁用pawn输入
-		}
-	}
-	else
-	{
-		SetInputMode(FInputModeGameOnly());
-		if (APawn* MyPawn = GetPawn())
-		{
-			MyPawn->EnableInput(this);
-		}
-	}
+	OpenPanel(RPGDialogWidget);
+}
+
+void ARPGPlayerControllerBase::CloseDialogPanel()
+{
+	ClosePanel(RPGDialogWidget);
 }
 
 void ARPGPlayerControllerBase::ForceCloseAllUI()
 {
-	UUserWidget* Panels[] = { RPGInventoryWidget, RPGShopWidget, RPGQuestWidget, RPGDialogWidget };
-	for (UUserWidget* Panel : Panels)
+	if (RootLayout)
 	{
-		if (Panel)
+		if (UCommonActivatableWidgetStack* MenuStack = RootLayout->GetMenuStack())
 		{
-			Panel->SetVisibility(ESlateVisibility::Collapsed);
+			MenuStack->ClearWidgets();
+		}
+		if (UCommonActivatableWidgetStack* ModalStack = RootLayout->GetModalStack())
+		{
+			ModalStack->ClearWidgets();
 		}
 	}
-	NotifyUIStateChanged();
 }
 

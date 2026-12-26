@@ -13,7 +13,8 @@ class URPGDialogWidgetBase;
 class URPGShopComponent;
 class URPGInventoryComponent;
 class URPGQuestComponent;
-class UUserWidget;
+class URPGRootLayoutBase;
+class UCommonActivatableWidget;
 
 UCLASS()
 class MYRPG_API ARPGPlayerControllerBase : public APlayerController
@@ -63,8 +64,6 @@ public:
 	UFUNCTION(BlueprintPure, Category = "RPG")
 	bool IsAnyUIOpen() const;//查询是否有UI开着。
 	
-	void NotifyUIStateChanged();//// 面板可见性改变后调用：只负责把玩家输入/鼠标状态对账到当前面板状态,不会打开或关闭任何面板。
-	
 	UFUNCTION(BlueprintCallable, Category = "RPG")
 	void SetDialogShop(URPGShopComponent* InShop);//通过对话触发的商店。
 
@@ -82,18 +81,15 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "RPG")
 	TSubclassOf<URPGDialogWidgetBase> DialogWidgetClass;//对话UI表现槽
- //各种UI的默认zorder(或许不应放这？但是暂无经验，就先放这吧)
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "RPG|UI", meta = (ClampMin = "0"))
-	int32 InventoryZOrder = 20;
+ 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "RPG|UI")
+	TSubclassOf<URPGRootLayoutBase> RootLayoutClass;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "RPG|UI", meta = (ClampMin = "0"))
-	int32 ShopZOrder = 30;
+	int32 RootLayoutZOrder = 10;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "RPG|UI", meta = (ClampMin = "0"))
-	int32 QuestZOrder = 10;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "RPG|UI", meta = (ClampMin = "0"))
-	int32 DialogZOrder = 40;
+	void OpenDialogPanel();
+	void CloseDialogPanel();
 
 protected:
 	void InitRPGWidgets();//把几个面板提前创建，放在beginplay。
@@ -101,8 +97,8 @@ protected:
 	UFUNCTION()
 	void HandleDialogChoiceSelected(ERPGDialogChoiceAction Action);//对话系统回调函数，action表示对应可触发的行为。
 
-	void OpenPanel(UUserWidget* Widget);//打开面板
-	void ClosePanel(UUserWidget* Widget);//关闭面板
+	void OpenPanel(UCommonActivatableWidget* Widget);//打开面板
+	void ClosePanel(UCommonActivatableWidget* Widget);//关闭面板
    //各个系统的实例化指针传入
 	UPROPERTY()
 	TObjectPtr<UInventoryPanelBase> RPGInventoryWidget;
@@ -117,7 +113,8 @@ protected:
 	TObjectPtr<URPGDialogWidgetBase> RPGDialogWidget;
 
 	UPROPERTY()
+	TObjectPtr<URPGRootLayoutBase> RootLayout;
+
+	UPROPERTY()
 	TObjectPtr<URPGShopComponent> DialogShop;
-	
-	int32 CountVisibleUIPanels() const;//查询有几个UI开着，只读。
 };

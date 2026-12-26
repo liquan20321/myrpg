@@ -1,6 +1,6 @@
 #include "UI/RailEntryBase.h"
+#include "CommonButtonBase.h"
 #include "Components/Border.h"
-#include "Components/Button.h"
 #include "Components/TextBlock.h"
 
 void URailEntryBase::NativeOnInitialized()
@@ -8,7 +8,7 @@ void URailEntryBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (EntryButton)
 	{
-		EntryButton->OnClicked.AddUniqueDynamic(this, &URailEntryBase::HandleButtonClicked);
+		EntryButton->OnClicked().AddUObject(this, &URailEntryBase::HandleButtonClicked);
 	}
 	SetSelected(bSelected);
 }

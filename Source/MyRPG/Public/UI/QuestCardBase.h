@@ -6,7 +6,7 @@
 #include "QuestCardBase.generated.h"
 
 class UBorder;
-class UButton;
+class UCommonButtonBase;
 class UTextBlock;
 class UVerticalBox;
 class UStatRowBase;
@@ -62,10 +62,10 @@ protected:
 	TObjectPtr<UVerticalBox> RewardsBox;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> AcceptButton;
+	TObjectPtr<UCommonButtonBase> AcceptButton;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> ClaimButton;
+	TObjectPtr<UCommonButtonBase> ClaimButton;
 
 private:
 	UFUNCTION()

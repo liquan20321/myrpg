@@ -5,7 +5,7 @@
 #include "RailEntryBase.generated.h"
 
 class UBorder;
-class UButton;
+class UCommonButtonBase;
 class UTextBlock;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FRailEntryClicked, FName, EntryId);
@@ -29,7 +29,7 @@ protected:
 	virtual void NativeOnInitialized() override;
 
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> EntryButton;
+	TObjectPtr<UCommonButtonBase> EntryButton;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> EntryLabel;

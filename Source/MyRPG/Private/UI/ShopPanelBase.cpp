@@ -6,7 +6,7 @@
 #include "Inventory/RPGShopComponent.h"
 #include "Items/RPGItem.h"
 #include "RPGSystemLibrary.h"
-#include "Components/Button.h"
+#include "CommonButtonBase.h"
 #include "Components/TextBlock.h"
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
@@ -51,7 +51,7 @@ void UShopPanelBase::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	if (ActionButton)
 	{
-		ActionButton->OnClicked.AddUniqueDynamic(this, &UShopPanelBase::HandleActionClicked);
+		ActionButton->OnClicked().AddUObject(this, &UShopPanelBase::HandleActionClicked);
 	}
 }
 

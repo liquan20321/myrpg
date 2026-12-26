@@ -126,7 +126,6 @@ void UBTS_RPGCombatContext::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 			return;
 		}
 	}
-
 	if (Enemy->HasActiveAbilityWithTag(AbilityEnemyTag))
 	{
 		if (Enemy->HasActiveAbilityWithTag(AbilityRoarTag))
@@ -139,7 +138,6 @@ void UBTS_RPGCombatContext::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 	ARPGCharacterBase* Target = Cast<ARPGCharacterBase>(Enemy->GetCombatTarget());
 	const bool bHasValidTarget = IsValid(Target) && Target->GetHealth() > 0.f && ARPGCharacterBase::AreHostile(Enemy, Target);
 	const bool bIsStaggered = Enemy->IsStaggered();
-
 	if (!bHasValidTarget)
 	{
 		Blackboard->SetValueAsObject(RPGAIKeys::TargetActor, nullptr);
